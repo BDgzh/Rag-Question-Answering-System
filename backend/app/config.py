@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = 50
     TOP_K: int = 5
     MAX_TOP_K: int = 50  # 检索接口允许的最大 Top-K
+    # 问答（P4）
+    HISTORY_WINDOW: int = 6          # 送入 Prompt 的最近历史消息条数（≈3 轮）
+    LLM_TEMPERATURE: float = 0.3     # 低温度降低编造倾向
+    EVIDENCE_MIN_SIMILARITY: float = 0.30  # top similarity 低于此值时注入"证据较弱"提醒
 
     # ---- 上传限制 ----
     MAX_UPLOAD_SIZE_MB: int = 20

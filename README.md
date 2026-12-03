@@ -2,11 +2,12 @@
 
 个人本地部署的 RAG 知识库问答系统：上传 PDF/TXT/DOCX 文档，解析、切分、向量化后入库，通过 Top-K 检索 + Qwen 大模型生成带引用来源的回答。
 
-> 当前进度：**P3 RAG 检索已完成**（P0 骨架、P1 知识库与文档管理、P2 文档处理与向量化见 Git 历史）。
-> 已实现：知识库 CRUD + Chroma collection 隔离、文档上传/列表/删除、跨存储删除一致性、
-> 文档处理流水线（解析→清洗→切分→Embedding→Chroma，状态机+失败重跑+启动恢复）、
-> **Top-K 向量检索**（`POST /api/kbs/{kb_id}/search`：问题向量化、cosine 距离空间、
-> distance 与 similarity 分开定义并附换算说明、来源信息含文档名/页码/chunk 索引、耗时）。
+> 当前进度：**P4 LLM 问答已完成**（P0–P3 见 Git 历史）。
+> 已实现：知识库/文档管理、删除一致性、处理流水线、Top-K 检索，
+> **RAG 问答**（`POST /api/kbs/{kb_id}/chat`：Prompt 强约束只依据证据、
+> 检索为空不调 LLM、证据不足明确说明不编造、[1] 编号引用、sources 来自真实检索、
+> 多轮对话历史窗口 HISTORY_WINDOW=6、会话绑定知识库防跨库访问）。
+> 前端问答页支持新建/继续对话与来源折叠面板。
 
 ## 技术栈
 
@@ -73,6 +74,11 @@ P3 新增接口：`POST /api/kbs/{kb_id}/search`，请求 `{"query": "问题", "
 分数说明：collection 使用 cosine 距离空间；`distance` 为 Chroma 原始 cosine distance，
 `similarity = 1 - distance`（数学上精确，范围约 [0,1]，越大越相似）。
 两字段分开返回并附 `distance_space`/`similarity_note`，l2 旧空间使用 `1/(1+d)` 换算（非余弦相似度）。
+
+P4 新增接口：`POST /api/kbs/{kb_id}/chat`（请求 `{"question", "conversation_id?", "top_k?"}`）；
+`GET /api/kbs/{kb_id}/conversations`；`GET /api/kbs/{kb_id}/conversations/{id}/messages`。
+问答约束：只依据检索证据回答，检索为空直接返回固定回复（不调用 LLM），
+证据不足（top similarity < 0.30 时额外注入弱证据提醒）模型必须明确说明。
 
 ### 删除一致性演示
 

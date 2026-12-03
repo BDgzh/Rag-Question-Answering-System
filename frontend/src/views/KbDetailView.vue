@@ -5,7 +5,10 @@
       <template #header>
         <div class="card-header">
           <span>知识库：{{ kb.name || '...' }}</span>
-          <el-button size="small" @click="load">刷新</el-button>
+          <div>
+            <el-button size="small" @click="load">刷新</el-button>
+            <el-button size="small" type="success" plain @click="$router.push('/chat')">去问答</el-button>
+          </div>
         </div>
       </template>
       <el-descriptions v-if="kb.id" :column="3" size="small">
@@ -76,8 +79,10 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import kbApi from '../api/kb'
 import docApi from '../api/document'
+import { useAppStore } from '../stores/app'
 
 const route = useRoute()
+const appStore = useAppStore()
 const kbId = Number(route.params.id)
 
 const kb = ref({})
@@ -169,6 +174,7 @@ async function deleteDoc(row) {
 }
 
 onMounted(() => {
+  appStore.setCurrentKb(kbId) // 记录当前知识库，供问答页使用
   load()
   startPolling()
 })
