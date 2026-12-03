@@ -18,6 +18,7 @@ import time
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.core.exceptions import AppException
 from app.infra import vector_store
 from app.infra.embedding import embed_query
 from app.models.chunk import Chunk
@@ -53,8 +54,19 @@ def search(db: Session, kb_id: int, query: str, top_k: int | None = None) -> dic
     # ① 读取 collection 实际距离空间（换算依据，不预设）
     space = vector_store.get_distance_space(kb_id)
 
-    # ② 问题向量化：与文档共用同一模型/维度（约束 3），异常向上抛统一错误
-    query_embedding = embed_query(query)
+    # ② 问题向量化：与文档共用同一模型/维度（约束 3）
+    #    P5：转为 AppException 明确分类（502），避免与存储层故障混为 INTERNAL_ERROR
+    try:
+        query_embedding = embed_query(query)
+    except AppException:
+        raise
+    except Exception as e:  # noqa: BLE001 Embedding API 超时/断网/密钥等
+        logger.error("问题向量化失败: kb=%s err=%s", kb_id, e)
+        raise AppException(
+            "EMBEDDING_FAILED",
+            "问题向量化失败，请稍后重试或检查模型 API 配置",
+            http_status=502,
+        ) from e
 
     # ③ Chroma Top-K 检索（空 collection / 无结果 → 空列表）
     raw = vector_store.query_vectors(kb_id, query_embedding, k)

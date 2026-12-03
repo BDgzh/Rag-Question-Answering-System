@@ -4,9 +4,14 @@
 防重复设计（幂等）：写入前先按旧 chunks.vector_id 清理 Chroma 旧向量并删除旧 chunk 行，
 因此上传触发、失败重跑、reprocess 任意场景重复执行都不会产生重复 Chunk/向量。
 
+并发防护（P5）：进程内文档级互斥锁。状态检查存在竞态窗口（两线程同时读到
+ready/pending），仅靠状态机无法完全防重；锁保证同一文档的处理在进程内串行。
+已知边界：多进程部署（uvicorn --workers N）时锁不跨进程，需改用 DB 行锁/唯一约束。
+
 会话管理：BackgroundTasks 与请求线程不共享 Session，本模块自建独立 Session。
 """
 import logging
+import threading
 
 from sqlalchemy.orm import Session
 
@@ -26,6 +31,18 @@ from app.services.document_service import (
 )
 
 logger = logging.getLogger(__name__)
+
+# 进程内文档级互斥锁（key=doc_id）。单进程部署下保证同一文档的处理串行。
+_doc_locks: dict[int, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def _get_doc_lock(doc_id: int) -> threading.Lock:
+    """取（或创建）文档级锁。锁数量与历史文档数同阶，量级可忽略。"""
+    with _locks_guard:
+        if doc_id not in _doc_locks:
+            _doc_locks[doc_id] = threading.Lock()
+        return _doc_locks[doc_id]
 
 
 def _set_status(db: Session, doc: Document, status: str, error_message: str = "") -> None:
@@ -55,30 +72,38 @@ def process_document(doc_id: int) -> None:
     """流水线入口（BackgroundTasks 调用）。所有异常就地消化 → status=failed。
 
     注意：接收 doc_id 而非 ORM 对象，避免跨线程/跨会话传递 detached 实例。
+    并发：文档级锁非阻塞获取，获取失败说明同文档正在处理，直接跳过重复触发。
     """
-    db = SessionLocal()
+    lock = _get_doc_lock(doc_id)
+    if not lock.acquire(blocking=False):
+        logger.warning("文档 %s 正在处理中（进程内锁占用），跳过重复触发", doc_id)
+        return
     try:
-        doc = db.get(Document, doc_id)
-        if doc is None:
-            logger.error("流水线收到不存在的文档 id=%d（可能已被删除），跳过", doc_id)
-            return
-
-        # 幂等防护：只处理 pending（首次）或 failed/ready（显式重跑）；processing 说明已在跑
-        if doc.status not in (STATUS_PENDING, STATUS_FAILED, STATUS_READY):
-            logger.warning("文档 %s 状态为 %s，跳过重复处理", doc.id, doc.status)
-            return
-
-        _set_status(db, doc, STATUS_PROCESSING)
-
+        db = SessionLocal()
         try:
-            _run_pipeline(db, doc)
-            _set_status(db, doc, STATUS_READY)
-        except Exception as e:  # noqa: BLE001 任一步失败：记录原因，保留现场可重跑
-            db.rollback()
-            logger.exception("文档 %s 处理失败", doc.id)
-            _set_status(db, doc, STATUS_FAILED, error_message=str(e)[:500])
+            doc = db.get(Document, doc_id)
+            if doc is None:
+                logger.error("流水线收到不存在的文档 id=%d（可能已被删除），跳过", doc_id)
+                return
+
+            # 幂等防护：只处理 pending（首次）或 failed/ready（显式重跑）；processing 说明已在跑
+            if doc.status not in (STATUS_PENDING, STATUS_FAILED, STATUS_READY):
+                logger.warning("文档 %s 状态为 %s，跳过重复处理", doc.id, doc.status)
+                return
+
+            _set_status(db, doc, STATUS_PROCESSING)
+
+            try:
+                _run_pipeline(db, doc)
+                _set_status(db, doc, STATUS_READY)
+            except Exception as e:  # noqa: BLE001 任一步失败：记录原因，保留现场可重跑
+                db.rollback()
+                logger.exception("文档 %s 处理失败", doc.id)
+                _set_status(db, doc, STATUS_FAILED, error_message=str(e)[:500])
+        finally:
+            db.close()
     finally:
-        db.close()
+        lock.release()
 
 
 def _run_pipeline(db: Session, doc: Document) -> None:

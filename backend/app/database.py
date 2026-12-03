@@ -25,6 +25,9 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _):
     """SQLite 默认关闭外键约束，必须显式开启，FK 的 ON DELETE CASCADE 才生效。"""
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
+    # 并发稳定性（P5）：WAL 允许读写并行，busy_timeout 让写锁竞争时等待而非立即报错
+    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA busy_timeout=5000")
     cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)

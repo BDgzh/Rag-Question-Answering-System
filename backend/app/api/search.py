@@ -34,12 +34,13 @@ def search(kb_id: int, body: SearchRequest, db: Session = Depends(get_db)):
 
     try:
         result = retrieval.search(db, kb_id, query, top_k=body.top_k)
-    except RuntimeError as e:
-        # Embedding API 失败（连接/超时/密钥问题等）
-        logger.error("检索 Embedding 失败: kb=%s err=%s", kb_id, e)
+    except AppException:
+        raise  # 已分类错误（如 EMBEDDING_FAILED 502）直接透传
+    except Exception as e:  # noqa: BLE001 存储层故障（Chroma 不可用等）
+        logger.error("检索失败: kb=%s err=%s", kb_id, e)
         raise AppException(
-            "EMBEDDING_FAILED",
-            "问题向量化失败，请稍后重试或检查模型 API 配置",
+            "RETRIEVAL_FAILED",
+            "检索失败，请稍后重试或检查向量库状态",
             http_status=502,
         ) from e
     return SearchResponse(**result)
