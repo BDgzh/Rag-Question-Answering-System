@@ -2,7 +2,9 @@
 
 个人本地部署的 RAG 知识库问答系统：上传 PDF/TXT/DOCX 文档，解析、切分、向量化后入库，通过 Top-K 检索 + Qwen 大模型生成带引用来源的回答。
 
-> 当前进度：**P0 工程骨架已完成**（见下方启动说明）。P1 知识库与文档管理开发中。
+> 当前进度：**P1 知识库与文档管理已完成**（P0 工程骨架见 Git 历史）。
+> 已实现：知识库 CRUD + Chroma collection 隔离、文档上传/列表/删除（PDF/TXT/DOCX）、
+> 跨存储删除一致性（失败记录 + 幂等重试）。解析/切分/向量化属 P2。
 
 ## 技术栈
 
@@ -61,3 +63,12 @@ cd backend
 ```
 
 测试使用独立临时 SQLite，不污染真实数据。
+
+### 删除一致性演示
+
+```bash
+cd backend
+.venv/Scripts/python scripts/demo_deletion_consistency.py
+```
+
+演示跨存储（SQLite/磁盘/Chroma）删除流水线：故障注入 → 207 部分删除 → 失败记录登记 → 幂等重试 → 三层全部清理。

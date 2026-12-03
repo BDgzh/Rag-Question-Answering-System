@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     CHUNK_OVERLAP: int = 50
     TOP_K: int = 5
 
+    # ---- 上传限制 ----
+    MAX_UPLOAD_SIZE_MB: int = 20
+    ALLOWED_EXTENSIONS: str = "pdf,txt,docx"
+
     # ---- 数据目录 ----
     DATA_DIR: Path = PROJECT_ROOT / "data"
 
@@ -65,6 +69,11 @@ class Settings(BaseSettings):
     @property
     def logs_dir(self) -> Path:
         return self.DATA_DIR / "logs"
+
+    @property
+    def allowed_extensions(self) -> set[str]:
+        """允许上传的扩展名集合（小写）。"""
+        return {e.strip().lower() for e in self.ALLOWED_EXTENSIONS.split(",") if e.strip()}
 
     @property
     def api_key_configured(self) -> bool:

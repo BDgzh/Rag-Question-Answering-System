@@ -6,7 +6,7 @@
 """
 import logging
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import settings
@@ -18,6 +18,14 @@ engine = create_engine(
     # SQLite 单文件库：check_same_thread=False 允许多线程访问（FastAPI 线程池场景必需）
     connect_args={"check_same_thread": False},
 )
+
+
+@event.listens_for(engine, "connect")
+def _enable_sqlite_foreign_keys(dbapi_connection, _):
+    """SQLite 默认关闭外键约束，必须显式开启，FK 的 ON DELETE CASCADE 才生效。"""
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
@@ -37,7 +45,14 @@ def get_db():
 
 def init_db() -> None:
     """导入全部模型后建表。必须在 models 包导入之后调用。"""
-    from app.models import knowledge_base, document, chunk, conversation, message  # noqa: F401
+    from app.models import (  # noqa: F401
+        knowledge_base,
+        document,
+        chunk,
+        conversation,
+        message,
+        deletion_failure,
+    )
 
     Base.metadata.create_all(bind=engine)
     logger.info("数据库建表完成: %s", settings.database_url)

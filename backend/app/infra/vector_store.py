@@ -1,0 +1,88 @@
+"""向量存储封装（模块 8，P1 范围）。
+
+P1 范围：collection 生命周期（创建/存在检查/删除）、按 vector_id 删除向量。
+P2 将扩展：向量写入 add / 相似检索 query。
+
+封装目的：隔离 Chroma 细节，未来替换 Qdrant 时只需改写本模块。
+设计约定：
+- 每个知识库一个 collection，命名 kb_{kb_id}，实现知识库间数据隔离。
+- collection metadata 记录 embedding_model/dim（约束 3：向量与模型绑定的可追溯）。
+- 所有删除操作幂等：资源不存在视为成功，保证失败重试安全。
+"""
+import logging
+
+import chromadb
+from chromadb.api import ClientAPI
+
+from app.config import settings
+
+logger = logging.getLogger(__name__)
+
+_client: ClientAPI | None = None
+
+
+def get_client() -> ClientAPI:
+    """懒加载全局 Chroma 持久化客户端（本地磁盘，无需 Docker）。"""
+    global _client
+    if _client is None:
+        _client = chromadb.PersistentClient(path=str(settings.chroma_dir))
+        logger.info("Chroma 客户端已初始化: %s", settings.chroma_dir)
+    return _client
+
+
+def collection_name(kb_id: int) -> str:
+    """知识库对应的 collection 命名规则：kb_{id}。"""
+    return f"kb_{kb_id}"
+
+
+def create_collection(kb_id: int):
+    """创建知识库 collection（已存在时直接返回，幂等）。
+
+    metadata 记录建库时的 Embedding 模型与维度（约束 3）。
+    """
+    col = get_client().get_or_create_collection(
+        name=collection_name(kb_id),
+        metadata={
+            "kb_id": kb_id,
+            "embedding_model": settings.EMBEDDING_MODEL,
+            "embedding_dim": settings.EMBEDDING_DIM,
+        },
+    )
+    logger.info("Chroma collection 就绪: %s", collection_name(kb_id))
+    return col
+
+
+def collection_exists(kb_id: int) -> bool:
+    """检查知识库 collection 是否存在。"""
+    name = collection_name(kb_id)
+    return name in [c.name for c in get_client().list_collections()]
+
+
+def delete_collection(kb_id: int) -> None:
+    """删除知识库 collection。不存在时视为成功（幂等，支持安全重试）。"""
+    name = collection_name(kb_id)
+    if not collection_exists(kb_id):
+        logger.info("collection %s 不存在，视为已删除", name)
+        return
+    get_client().delete_collection(name=name)
+    logger.info("Chroma collection 已删除: %s", name)
+
+
+def delete_vectors(kb_id: int, vector_ids: list[str]) -> None:
+    """按向量 ID 精确删除（文档级清理）。
+
+    ID 不存在时 Chroma 静默跳过，天然幂等；列表为空直接返回。
+    collection 不存在说明向量从未写入，同样视为成功。
+    """
+    if not vector_ids:
+        return
+    if not collection_exists(kb_id):
+        logger.info("collection %s 不存在，向量视为已删除", collection_name(kb_id))
+        return
+    get_client().get_collection(name=collection_name(kb_id)).delete(ids=vector_ids)
+    logger.info("collection %s 删除 %d 个向量", collection_name(kb_id), len(vector_ids))
+
+
+def list_collections() -> list[str]:
+    """列出全部 collection 名（测试与对账用）。"""
+    return [c.name for c in get_client().list_collections()]
