@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     CHUNK_SIZE: int = 500
     CHUNK_OVERLAP: int = 50
     TOP_K: int = 5
+    MAX_TOP_K: int = 50  # 检索接口允许的最大 Top-K
 
     # ---- 上传限制 ----
     MAX_UPLOAD_SIZE_MB: int = 20

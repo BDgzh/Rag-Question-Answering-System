@@ -2,11 +2,11 @@
 
 个人本地部署的 RAG 知识库问答系统：上传 PDF/TXT/DOCX 文档，解析、切分、向量化后入库，通过 Top-K 检索 + Qwen 大模型生成带引用来源的回答。
 
-> 当前进度：**P2 文档处理与向量化已完成**（P0 骨架、P1 知识库与文档管理见 Git 历史）。
-> 已实现：知识库 CRUD + Chroma collection 隔离、文档上传/列表/删除（PDF/TXT/DOCX）、
-> 跨存储删除一致性（失败记录 + 幂等重试）、**文档处理流水线**（解析→清洗→切分→
-> Embedding→Chroma 入库，状态机 pending/processing/ready/failed，失败可重跑，
-> 启动时自动恢复遗留 processing 状态，重处理自动清理旧向量防重复）。
+> 当前进度：**P3 RAG 检索已完成**（P0 骨架、P1 知识库与文档管理、P2 文档处理与向量化见 Git 历史）。
+> 已实现：知识库 CRUD + Chroma collection 隔离、文档上传/列表/删除、跨存储删除一致性、
+> 文档处理流水线（解析→清洗→切分→Embedding→Chroma，状态机+失败重跑+启动恢复）、
+> **Top-K 向量检索**（`POST /api/kbs/{kb_id}/search`：问题向量化、cosine 距离空间、
+> distance 与 similarity 分开定义并附换算说明、来源信息含文档名/页码/chunk 索引、耗时）。
 
 ## 技术栈
 
@@ -68,6 +68,11 @@ cd backend
 
 P2 新增接口：`POST /api/kbs/{kb_id}/documents/{doc_id}/reprocess`（重新处理 failed/ready 文档）。
 流水线演示：`cd backend && .venv/Scripts/python scripts/demo_p2_pipeline.py`（需先启动后端）。
+
+P3 新增接口：`POST /api/kbs/{kb_id}/search`，请求 `{"query": "问题", "top_k": 5}`。
+分数说明：collection 使用 cosine 距离空间；`distance` 为 Chroma 原始 cosine distance，
+`similarity = 1 - distance`（数学上精确，范围约 [0,1]，越大越相似）。
+两字段分开返回并附 `distance_space`/`similarity_note`，l2 旧空间使用 `1/(1+d)` 换算（非余弦相似度）。
 
 ### 删除一致性演示
 

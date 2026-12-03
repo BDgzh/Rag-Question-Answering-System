@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import models  # noqa: F401  确保所有 ORM 模型在 create_all 前被注册
-from app.api import deletion_failures, documents, kbs
+from app.api import deletion_failures, documents, kbs, search
 from app.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
@@ -55,6 +55,7 @@ def create_app() -> FastAPI:
     app.include_router(kbs.router)
     app.include_router(documents.router)
     app.include_router(deletion_failures.router)
+    app.include_router(search.router)
 
     @app.get("/api/health")
     def health() -> dict:

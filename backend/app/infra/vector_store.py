@@ -39,6 +39,8 @@ def create_collection(kb_id: int):
     """创建知识库 collection（已存在时直接返回，幂等）。
 
     metadata 记录建库时的 Embedding 模型与维度（约束 3）。
+    距离空间显式指定 cosine：文本语义检索标准做法，且 distance 与
+    cosine similarity 存在精确换算关系 similarity = 1 - distance（P3 检索依赖）。
     """
     col = get_client().get_or_create_collection(
         name=collection_name(kb_id),
@@ -47,9 +49,22 @@ def create_collection(kb_id: int):
             "embedding_model": settings.EMBEDDING_MODEL,
             "embedding_dim": settings.EMBEDDING_DIM,
         },
+        configuration={"hnsw": {"space": "cosine"}},
     )
-    logger.info("Chroma collection 就绪: %s", collection_name(kb_id))
+    logger.info("Chroma collection 就绪: %s (space=cosine)", collection_name(kb_id))
     return col
+
+
+def get_distance_space(kb_id: int) -> str:
+    """读取 collection 实际使用的距离空间（'cosine' | 'l2' | 'ip'）。
+
+    分数换算必须以实际 space 为准（P3 约束：不允许不加区分地 1-distance）。
+    collection 不存在返回 'cosine'（新库统一为 cosine）。
+    """
+    if not collection_exists(kb_id):
+        return "cosine"
+    col = get_client().get_collection(name=collection_name(kb_id))
+    return (col.configuration or {}).get("hnsw", {}).get("space", "cosine")
 
 
 def collection_exists(kb_id: int) -> bool:
@@ -98,6 +113,24 @@ def add_vectors(
     col = get_client().get_collection(name=collection_name(kb_id))
     col.add(ids=ids, embeddings=embeddings, documents=documents, metadatas=metadatas)
     logger.info("collection %s 写入 %d 个向量", collection_name(kb_id), len(ids))
+
+
+def query_vectors(kb_id: int, query_embedding: list[float], top_k: int) -> dict:
+    """向量检索（P3）：返回 Chroma 原始查询结果（ids/distances/documents/metadatas）。
+
+    - 空 collection 直接返回空结果（避免对空索引执行查询）。
+    - 只查当前 kb 的 collection —— 知识库隔离由 collection 边界保证。
+    """
+    if not collection_exists(kb_id) or count_vectors(kb_id) == 0:
+        return {"ids": [[]], "distances": [[]], "documents": [[]], "metadatas": [[]]}
+    col = get_client().get_collection(name=collection_name(kb_id))
+    result = col.query(
+        query_embeddings=[query_embedding],
+        n_results=top_k,
+        include=["documents", "metadatas", "distances"],
+    )
+    logger.info("collection %s 检索: top_k=%d 命中=%d", collection_name(kb_id), top_k, len(result["ids"][0]))
+    return result
 
 
 def count_vectors(kb_id: int) -> int:
