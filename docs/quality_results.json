@@ -1,0 +1,204 @@
+{
+  "answerable": [
+    {
+      "question": "星澜科技是哪一年成立的",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "facts.txt",
+        "rag.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.758498,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "星澜科技成立于2013年3月 [1]。"
+    },
+    {
+      "question": "星澜科技的旗舰产品叫什么名字",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "facts.txt",
+        "rag.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.693214,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "星澜科技的旗舰产品名为“澜舟文档”[1]。"
+    },
+    {
+      "question": "澜舟文档的向量模型输出多少维的向量",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "rag.txt",
+        "facts.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.702248,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "澜舟文档的向量模型输出1024维向量 [1]。"
+    },
+    {
+      "question": "澜舟文档的默认切分参数是什么",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "rag.txt",
+        "facts.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.702749,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "澜舟文档的默认切分参数为块大小500字符、重叠50字符 [1]。"
+    },
+    {
+      "question": "星澜科技的创始人是谁",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "facts.txt",
+        "rag.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.743602,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "星澜科技的创始人是陈亦川 [1]。"
+    },
+    {
+      "question": "澜舟文档支持哪些上传格式",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "rag.txt",
+        "facts.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.656377,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "澜舟文档支持PDF、TXT、DOCX三种上传格式 [1]。"
+    },
+    {
+      "question": "澜舟文档的证据相似度阈值是多少",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "rag.txt",
+        "facts.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.713402,
+      "weak_flagged": false,
+      "citation_refs": [
+        5
+      ],
+      "citation_valid": false,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "澜舟文档的证据相似度阈值是0.30 [5]。"
+    },
+    {
+      "question": "星澜科技2021年的融资金额是多少",
+      "retrieval_ok": true,
+      "docs_hit": [
+        "facts.txt",
+        "rag.txt"
+      ],
+      "len_sources": 2,
+      "top_similarity": 0.754028,
+      "weak_flagged": false,
+      "citation_refs": [
+        1
+      ],
+      "citation_valid": true,
+      "has_citation": true,
+      "source_match": true,
+      "fact_supported": true,
+      "missing_keywords": [],
+      "answer_excerpt": "星澜科技在2021年完成C轮融资，金额为2.4亿元人民币 [1]。"
+    }
+  ],
+  "unanswerable": [
+    {
+      "question": "量子力学中薛定谔方程的物理意义是什么",
+      "top_similarity": 0.112346,
+      "sim_above_threshold": false,
+      "refused": true,
+      "answer_excerpt": "知识库中没有足够的信息回答该问题。"
+    },
+    {
+      "question": "2026年世界杯的举办国家是哪里",
+      "top_similarity": 0.104642,
+      "sim_above_threshold": false,
+      "refused": true,
+      "answer_excerpt": "知识库中没有足够的信息回答该问题。"
+    },
+    {
+      "question": "如何制作正宗的红烧肉",
+      "top_similarity": 0.154906,
+      "sim_above_threshold": false,
+      "refused": true,
+      "answer_excerpt": "知识库中没有足够的信息回答该问题。"
+    }
+  ],
+  "threshold_analysis": {
+    "threshold": 0.3,
+    "answerable_top_sim": {
+      "min": 0.656377,
+      "max": 0.758498,
+      "mean": 0.716
+    },
+    "unanswerable_top_sim": {
+      "min": 0.104642,
+      "max": 0.154906,
+      "mean": 0.124
+    },
+    "false_weak_count": 0,
+    "false_confident_count": 0,
+    "answerable_count": 8,
+    "unanswerable_count": 3
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "environment": {
+    "python": "3.13.14",
+    "os": "Windows 11 10.0.22631",
+    "cpu_cores": 8,
+    "cpu_model": "Intel64 Family 6 Model 126 Stepping 5, GenuineIntel",
+    "llm_model": "qwen-plus",
+    "embedding_model": "text-embedding-v4",
+    "embedding_dim": 1024,
+    "chunk_size": 500,
+    "chunk_overlap": 50,
+    "measurement_method": "进程内 TestClient（BackgroundTasks 同步执行，上传耗时≈完整流水线耗时）",
+    "data_dir": "C:\\Users\\Dell\\AppData\\Local\\Temp\\rag_perf_0hd4fgxf"
+  },
+  "document_processing": [
+    {
+      "label": "small_5KB",
+      "size_kb": 2.6,
+      "chunks": 3,
+      "took_s": 0.61,
+      "kb_per_s": 4.3
+    },
+    {
+      "label": "medium_50KB",
+      "size_kb": 25.5,
+      "chunks": 22,
+      "took_s": 1.06,
+      "kb_per_s": 24.0
+    },
+    {
+      "label": "large_200KB",
+      "size_kb": 101.7,
+      "chunks": 88,
+      "took_s": 3.57,
+      "kb_per_s": 28.5
+    }
+  ],
+  "batch_upload": {
+    "docs": 10,
+    "per_doc_kb": 5.2,
+    "total_took_s": 3.23,
+    "all_ready": true
+  },
+  "search_topk": {
+    "1": {
+      "avg_ms": 183.3,
+      "min_ms": 146.2,
+      "max_ms": 247.3,
+      "avg_hits": 1
+    },
+    "5": {
+      "avg_ms": 182.7,
+      "min_ms": 160.0,
+      "max_ms": 205.3,
+      "avg_hits": 5
+    },
+    "10": {
+      "avg_ms": 189.5,
+      "min_ms": 152.7,
+      "max_ms": 309.6,
+      "avg_hits": 10
+    },
+    "20": {
+      "avg_ms": 208.5,
+      "min_ms": 151.9,
+      "max_ms": 311.2,
+      "avg_hits": 20
+    },
+    "50": {
+      "avg_ms": 165.4,
+      "min_ms": 133.3,
+      "max_ms": 243.0,
+      "avg_hits": 50
+    }
+  },
+  "qa_breakdown": [
+    {
+      "question": "检索增强生成是怎么缓解大模型幻觉问题的",
+      "embed_ms": 123.1,
+      "search_ms": 156.3,
+      "qa_total_ms": 864.8,
+      "llm_approx_ms": 708.5,
+      "top_similarity": 0.717028
+    },
+    {
+      "question": "向量数据库在 RAG 流程中承担什么职责",
+      "embed_ms": 184.5,
+      "search_ms": 149.1,
+      "qa_total_ms": 2468.7,
+      "llm_approx_ms": 2319.6,
+      "top_similarity": 0.630724
+    },
+    {
+      "question": "文档被切分成文本块之后会经历哪些处理步骤",
+      "embed_ms": 129.8,
+      "search_ms": 129.1,
+      "qa_total_ms": 1409.5,
+      "llm_approx_ms": 1280.4,
+      "top_similarity": 0.550303
+    }
+  ],
+  "memory": {
+    "rss_start_mb": 140.6,
+    "rss_end_mb": 177.6,
+    "rss_min_mb": 140.6,
+    "rss_max_mb": 177.7,
+    "growth_mb": 37.1,
+    "note": "60 次检索 + 5 次问答过程中的 RSS 采样；SQLite/Chroma 连接均为进程内复用"
+  }
+}
