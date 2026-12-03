@@ -2,9 +2,11 @@
 
 个人本地部署的 RAG 知识库问答系统：上传 PDF/TXT/DOCX 文档，解析、切分、向量化后入库，通过 Top-K 检索 + Qwen 大模型生成带引用来源的回答。
 
-> 当前进度：**P1 知识库与文档管理已完成**（P0 工程骨架见 Git 历史）。
+> 当前进度：**P2 文档处理与向量化已完成**（P0 骨架、P1 知识库与文档管理见 Git 历史）。
 > 已实现：知识库 CRUD + Chroma collection 隔离、文档上传/列表/删除（PDF/TXT/DOCX）、
-> 跨存储删除一致性（失败记录 + 幂等重试）。解析/切分/向量化属 P2。
+> 跨存储删除一致性（失败记录 + 幂等重试）、**文档处理流水线**（解析→清洗→切分→
+> Embedding→Chroma 入库，状态机 pending/processing/ready/failed，失败可重跑，
+> 启动时自动恢复遗留 processing 状态，重处理自动清理旧向量防重复）。
 
 ## 技术栈
 
@@ -63,6 +65,9 @@ cd backend
 ```
 
 测试使用独立临时 SQLite，不污染真实数据。
+
+P2 新增接口：`POST /api/kbs/{kb_id}/documents/{doc_id}/reprocess`（重新处理 failed/ready 文档）。
+流水线演示：`cd backend && .venv/Scripts/python scripts/demo_p2_pipeline.py`（需先启动后端）。
 
 ### 删除一致性演示
 

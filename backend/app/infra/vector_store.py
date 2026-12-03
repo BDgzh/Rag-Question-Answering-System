@@ -83,6 +83,30 @@ def delete_vectors(kb_id: int, vector_ids: list[str]) -> None:
     logger.info("collection %s 删除 %d 个向量", collection_name(kb_id), len(vector_ids))
 
 
+def add_vectors(
+    kb_id: int,
+    ids: list[str],
+    embeddings: list[list[float]],
+    documents: list[str],
+    metadatas: list[dict],
+) -> None:
+    """向量写入（P2）。document 为 chunk 原文（Chroma 用于检索返回），metadata 至少含
+    document_id / page_number / chunk_index。collection 必须已存在（建 KB 时创建）。
+    """
+    if not ids:
+        return
+    col = get_client().get_collection(name=collection_name(kb_id))
+    col.add(ids=ids, embeddings=embeddings, documents=documents, metadatas=metadatas)
+    logger.info("collection %s 写入 %d 个向量", collection_name(kb_id), len(ids))
+
+
+def count_vectors(kb_id: int) -> int:
+    """collection 内向量总数（测试与对账用）。collection 不存在返回 0。"""
+    if not collection_exists(kb_id):
+        return 0
+    return get_client().get_collection(name=collection_name(kb_id)).count()
+
+
 def list_collections() -> list[str]:
     """列出全部 collection 名（测试与对账用）。"""
     return [c.name for c in get_client().list_collections()]

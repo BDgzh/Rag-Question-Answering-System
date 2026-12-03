@@ -33,7 +33,12 @@ async def lifespan(app: FastAPI):
         settings.EMBEDDING_MODEL,
         settings.EMBEDDING_DIM,
     )
-    # 约束 4：后台任务恢复逻辑将在 P2（文档处理上线时）在此处加入
+    # 约束 4：启动恢复——BackgroundTasks 不持久，重启时遗留 processing 必须标记 failed
+    from app.tasks.process_document import recover_stale_processing
+
+    recovered = recover_stale_processing()
+    if recovered:
+        logger.warning("启动恢复: %d 个遗留 processing 文档已标记 failed", recovered)
     yield
     logger.info("应用关闭")
 
