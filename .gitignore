@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+htmlcov/
+.coverage
+
+# Node
+node_modules/
+dist/
+*.local
+
+# 敏感与环境配置（真实密钥绝不入库）
+.env
+.env.*
+!.env.example
+
+# 运行时数据：SQLite / Chroma / 上传文件 / 日志
+data/
+logs/
+*.log
+*.db
+*.sqlite3
+
+# IDE / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

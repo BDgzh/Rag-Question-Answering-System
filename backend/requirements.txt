@@ -1,0 +1,14 @@
+# P0 安装范围：核心运行依赖（fastapi/uvicorn/sqlalchemy/pydantic-settings）与测试（pytest/httpx）
+# P2 起将安装：openai、pypdf、python-docx、chromadb（预先列出，便于统一版本管理）
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.32,<1.0
+sqlalchemy>=2.0,<3.0
+pydantic-settings>=2.6,<3.0
+pytest>=8.0
+httpx>=0.27
+
+# ---- 后续阶段依赖（P2 安装，此处仅声明）----
+# openai>=1.50          # LLM / Embedding（OpenAI 兼容接口）
+# pypdf>=5.0            # PDF 解析（含页码）
+# python-docx>=1.1      # DOCX 解析
+# chromadb>=0.5         # 向量数据库

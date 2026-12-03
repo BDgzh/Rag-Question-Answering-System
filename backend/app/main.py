@@ -1,0 +1,62 @@
+"""FastAPI 应用入口（P0 骨架）。
+
+职责：创建应用、初始化日志/数据库/异常处理器、挂载健康检查路由。
+不包含任何业务逻辑。
+"""
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app import models  # noqa: F401  确保所有 ORM 模型在 create_all 前被注册
+from app.config import settings
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import setup_logging
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用生命周期：启动时建表，关闭时清理。"""
+    setup_logging()
+    from app.database import init_db
+
+    init_db()
+    logger.info(
+        "应用启动: %s v%s | 密钥已配置: %s | LLM=%s Embedding=%s(dim=%s)",
+        settings.APP_NAME,
+        settings.APP_VERSION,
+        settings.api_key_configured,
+        settings.LLM_MODEL,
+        settings.EMBEDDING_MODEL,
+        settings.EMBEDDING_DIM,
+    )
+    # 约束 4：后台任务恢复逻辑将在 P2（文档处理上线时）在此处加入
+    yield
+    logger.info("应用关闭")
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        lifespan=lifespan,
+    )
+    register_exception_handlers(app)
+
+    @app.get("/api/health")
+    def health() -> dict:
+        """健康检查：报告服务状态、版本与关键配置状态（不泄露密钥）。"""
+        return {
+            "status": "ok",
+            "version": settings.APP_VERSION,
+            "api_key_configured": settings.api_key_configured,
+            "llm_model": settings.LLM_MODEL,
+            "embedding_model": settings.EMBEDDING_MODEL,
+        }
+
+    return app
+
+
+app = create_app()
